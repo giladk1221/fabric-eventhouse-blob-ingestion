@@ -1,0 +1,246 @@
+{
+  "properties": {
+    "parameters": {
+      "storage_account": {
+        "type": "String",
+        "defaultValue": "<storage-account>"
+      },
+      "source_container": {
+        "type": "String",
+        "defaultValue": "landing"
+      },
+      "control_container": {
+        "type": "String",
+        "defaultValue": "landing"
+      },
+      "workspace_identity_object_id": {
+        "type": "String",
+        "defaultValue": "<workspace-identity-object-id>"
+      },
+      "query_uri": {
+        "type": "String",
+        "defaultValue": "https://<eventhouse-query-host>"
+      },
+      "ingest_uri": {
+        "type": "String",
+        "defaultValue": "https://<eventhouse-ingestion-host>"
+      },
+      "database": {
+        "type": "String",
+        "defaultValue": "<kql-database>"
+      },
+      "calls_table": {
+        "type": "String",
+        "defaultValue": "Calls"
+      },
+      "metrics_table": {
+        "type": "String",
+        "defaultValue": "Metrics"
+      },
+      "ready_prefix": {
+        "type": "String",
+        "defaultValue": "ready/<producer>/<date>/"
+      },
+      "batch_trigger": {
+        "type": "String",
+        "defaultValue": "either"
+      },
+      "min_files": {
+        "type": "Int",
+        "defaultValue": 1000
+      },
+      "min_mib": {
+        "type": "Int",
+        "defaultValue": 512
+      },
+      "max_wait_minutes": {
+        "type": "Int",
+        "defaultValue": 15
+      },
+      "max_files_per_run": {
+        "type": "Int",
+        "defaultValue": 10000
+      },
+      "max_mib_per_run": {
+        "type": "Int",
+        "defaultValue": 8192
+      },
+      "workers": {
+        "type": "Int",
+        "defaultValue": 8
+      },
+      "sas_hours": {
+        "type": "Int",
+        "defaultValue": 2
+      },
+      "verify_timeout_seconds": {
+        "type": "Int",
+        "defaultValue": 900
+      },
+      "control_prefix": {
+        "type": "String",
+        "defaultValue": "_ingestion"
+      }
+    },
+    "activities": [
+      {
+        "name": "Evaluate batch and ingest original blobs",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.00:45:00",
+          "retry": 0
+        },
+        "typeProperties": {
+          "notebookId": "<notebook-id>",
+          "workspaceId": "<workspace-id>",
+          "parameters": {
+            "storage_account": {
+              "value": {
+                "value": "@pipeline().parameters.storage_account",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "source_container": {
+              "value": {
+                "value": "@pipeline().parameters.source_container",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "control_container": {
+              "value": {
+                "value": "@pipeline().parameters.control_container",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace_identity_object_id": {
+              "value": {
+                "value": "@pipeline().parameters.workspace_identity_object_id",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "query_uri": {
+              "value": {
+                "value": "@pipeline().parameters.query_uri",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "ingest_uri": {
+              "value": {
+                "value": "@pipeline().parameters.ingest_uri",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "database": {
+              "value": {
+                "value": "@pipeline().parameters.database",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "calls_table": {
+              "value": {
+                "value": "@pipeline().parameters.calls_table",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "metrics_table": {
+              "value": {
+                "value": "@pipeline().parameters.metrics_table",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "ready_prefix": {
+              "value": {
+                "value": "@pipeline().parameters.ready_prefix",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "batch_trigger": {
+              "value": {
+                "value": "@pipeline().parameters.batch_trigger",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "min_files": {
+              "value": {
+                "value": "@pipeline().parameters.min_files",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "min_mib": {
+              "value": {
+                "value": "@pipeline().parameters.min_mib",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "max_wait_minutes": {
+              "value": {
+                "value": "@pipeline().parameters.max_wait_minutes",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "max_files_per_run": {
+              "value": {
+                "value": "@pipeline().parameters.max_files_per_run",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "max_mib_per_run": {
+              "value": {
+                "value": "@pipeline().parameters.max_mib_per_run",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "workers": {
+              "value": {
+                "value": "@pipeline().parameters.workers",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "sas_hours": {
+              "value": {
+                "value": "@pipeline().parameters.sas_hours",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "verify_timeout_seconds": {
+              "value": {
+                "value": "@pipeline().parameters.verify_timeout_seconds",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "control_prefix": {
+              "value": {
+                "value": "@pipeline().parameters.control_prefix",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "<workspace-identity-connection-id>"
+        }
+      }
+    ]
+  }
+}

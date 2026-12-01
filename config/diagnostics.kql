@@ -1,0 +1,8 @@
+// Restrict time/table to the affected run. Do not export IngestionSourcePath or Details: they can contain SAS credentials.
+.show ingestion failures
+| where FailedOn > ago(1d) and Table in ("Calls", "Metrics")
+| project FailedOn, Database, Table, OperationId, ErrorCode, FailureKind
+
+// This command does not report every ingestion failure stage; empty results are not proof of success.
+// Per-file rows are verified by the notebook against the producer's manifest.
+Calls | summarize Rows=count() by SourceFileId

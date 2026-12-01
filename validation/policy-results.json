@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01",
+  "pipeline_parameter_override_verified": true,
+  "files": 100,
+  "rows": 1000000,
+  "count_threshold_waiting_with_zero_submissions": true,
+  "size_threshold_waiting_with_zero_submissions": true,
+  "oversized_manifest_rejected_before_submission": true,
+  "existing_container_reused": true,
+  "fabric_status_view_verified_files": 100,
+  "exact_rows": 1000000,
+  "maximum_copies": 1,
+  "verified_replay_submissions": 0,
+  "runtime_sha256": "9b80d3495a2b15aebf1b926e4ef67153b77a40745d109d8b5b810bc8fb9b91d0",
+  "policy_sha256": "f239ffd1ceb38e706963167bc251f5f9d62d4da60671047f7f09c12c6c744d1d",
+  "status_reader_sha256": "324463311c3d49ecf05fcd94c06ea5c5bf24b72b7825a3f45319fe83b5ab45b8",
+  "policy_unit_tests_passed": 9,
+  "limits": [
+    "Failure after all submissions tested separately at 10000 files; this smoke test used 100 existing cloud blobs.",
+    "Status view executed inside the pipeline notebook; it is a reference notebook table view, not a native automatic SDK monitoring page."
+  ]
+}

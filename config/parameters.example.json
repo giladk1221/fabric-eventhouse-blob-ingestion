@@ -1,0 +1,22 @@
+{
+  "storage_account": "<storage-account>",
+  "source_container": "landing",
+  "control_container": "landing",
+  "workspace_identity_object_id": "<workspace-identity-object-id>",
+  "query_uri": "https://<eventhouse-query-host>",
+  "ingest_uri": "https://<eventhouse-ingestion-host>",
+  "database": "<kql-database>",
+  "calls_table": "Calls",
+  "metrics_table": "Metrics",
+  "ready_prefix": "ready/<producer>/<date>/",
+  "batch_trigger": "either",
+  "min_files": 1000,
+  "min_mib": 512,
+  "max_wait_minutes": 15,
+  "max_files_per_run": 10000,
+  "max_mib_per_run": 8192,
+  "workers": 8,
+  "sas_hours": 2,
+  "verify_timeout_seconds": 900,
+  "control_prefix": "_ingestion"
+}

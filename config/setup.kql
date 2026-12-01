@@ -1,0 +1,8 @@
+// Run once with a provisioning identity; replace table names if needed.
+.create-merge table Calls (EventId:string,SourceFileId:string,EventTime:datetime,Value:real)
+
+.create-or-alter table Calls ingestion parquet mapping 'sdk_parquet_v1' '[{"column": "EventId", "datatype": "string", "Properties": {"Path": "$.EventId"}}, {"column": "SourceFileId", "datatype": "string", "Properties": {"Path": "$.SourceFileId"}}, {"column": "EventTime", "datatype": "datetime", "Properties": {"Path": "$.EventTime"}}, {"column": "Value", "datatype": "real", "Properties": {"Path": "$.Value"}}]'
+
+.create-merge table Metrics (EventId:string,SourceFileId:string,EventTime:datetime,Value:real)
+
+.create-or-alter table Metrics ingestion parquet mapping 'sdk_parquet_v1' '[{"column": "EventId", "datatype": "string", "Properties": {"Path": "$.EventId"}}, {"column": "SourceFileId", "datatype": "string", "Properties": {"Path": "$.SourceFileId"}}, {"column": "EventTime", "datatype": "datetime", "Properties": {"Path": "$.EventTime"}}, {"column": "Value", "datatype": "real", "Properties": {"Path": "$.Value"}}]'

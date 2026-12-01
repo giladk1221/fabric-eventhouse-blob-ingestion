@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+config/parameters.json
+.deploy-state.json
+*.parquet
+*.sas

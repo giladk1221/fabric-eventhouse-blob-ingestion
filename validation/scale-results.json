@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-01",
+  "capacity": "F64",
+  "source_storage_region": "Germany West Central",
+  "fabric_capacity_region": "Sweden Central",
+  "files_per_burst": 10000,
+  "rows_per_burst": 100000000,
+  "parquet_bytes": 4392006582,
+  "sequential": {
+    "metadata_seconds": 287.11638875,
+    "submission_seconds": 337.288041146,
+    "all_rows_visible_seconds": 655.310840008
+  },
+  "eight_workers": {
+    "metadata_seconds": 38.085012425,
+    "queue_seconds": 96.38292308300001,
+    "all_rows_visible_seconds": 278.617865737,
+    "elapsed_seconds": 300.89098087,
+    "sdk_submissions": 10000
+  },
+  "exact_unique_events": 100000000,
+  "maximum_copies": 1,
+  "recovery": {
+    "files_reconciled": 10000,
+    "sdk_submissions": 0,
+    "rows_verified": 100000000
+  },
+  "verified_replay": {
+    "files_skipped": 10000,
+    "sdk_submissions": 0
+  },
+  "payload_staging": false,
+  "capacity_cu_saturation_measured": false,
+  "aws_transport_tested": false,
+  "scope_note": "Scale/recovery tested before configurable threshold and status-view additions. Separate policy smoke-test evidence is recorded alongside these results."
+}
