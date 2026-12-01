@@ -18,6 +18,20 @@ Ingest original Parquet files from Azure Storage into Eventhouse using a **Fabri
 
 The notebook does not download or re-upload Parquet. Recovery metadata lives under `_ingestion/` in the **existing container**. No separate control container, Copy activity, shortcut, Azure Function, or streaming ingestion is required.
 
+## Alternative: Copy activity (private storage)
+
+Use a scheduled Copy pipeline when storage must stay on selected networks or have public network access disabled.
+Workspace identity and trusted workspace access authorize the read; Fabric Data Movement transports the payload to Eventhouse.
+A per-shard watermark advances only after Copy succeeds. The measured two-shard burst landed all 48,600 files with no duplicate rows, but fell behind the input rate during load.
+See [configuration, recovery boundaries and measured results](docs/copy-activity-alternative.md).
+
+![Copy activity architecture](assets/architecture-copy-activity.png)
+
+| Path | Storage network requirement | Who moves the bytes | Dedup / recovery | Measured throughput and scope |
+|---|---|---|---|---|
+| Original-blob notebook | Public endpoint allows all networks | Eventhouse pulls original URLs | Per-file verification and reconciliation; verified replay submits zero files | F64 burst: 10,000 files visible in 278.62 s with 8 workers, excluding startup; not a sustained rate. Separate F32 experiment: 4.1 files/s steady, different recovery implementation |
+| Copy activity | Selected networks / public access disabled with trusted workspace access | Fabric Data Movement reads and writes payload | Success-only watermark; at-least-once replay can duplicate partial writes | F32, two shards: 13.79 files/s steady; 48,600/48,600 eventually landed with zero duplicates; backlog grew at 27 files/s input |
+
 ## Quick start
 
 1. Follow [deployment prerequisites](docs/deployment.md): workspace identity, published Python environment, Storage grants, and Eventhouse tables.
@@ -70,10 +84,11 @@ Exact row/uniqueness checks passed. A separate 10,000-file run recovered after a
 | Path | Contents |
 |---|---|
 | [`notebooks/`](notebooks/) | Importable ingestion and status notebooks |
-| [`pipelines/`](pipelines/) | Notebook-only pipeline definition |
+| [`pipelines/`](pipelines/) | Notebook pipeline and [Copy activity template](pipelines/copy_activity_alternative.json) |
 | [`config/`](config/) | Parameters, manifest example, table setup, diagnostic KQL |
 | [`src/blob_ingestion/`](src/blob_ingestion/) | Runtime, batch selection, status reader |
-| [`docs/`](docs/) | Deployment, architecture, configuration, operations, validation |
+| [`docs/`](docs/) | Deployment, architecture, configuration, operations, validation, [Copy alternative](docs/copy-activity-alternative.md) |
+| [`assets/architecture-copy-activity.png`](assets/architecture-copy-activity.png) | Copy alternative architecture |
 | [`tools/`](tools/) | Notebook builder, deployment helper, diagnostics |
 | [`tests/`](tests/) | Batching, file-status semantics, and Fabric database-ID regression tests |
 
