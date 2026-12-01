@@ -14,6 +14,18 @@ Open **Monitor hub → the pipeline run → the Notebook activity**. The run sta
 
 The notebook prints a compact outcome and returns file/row counts and timings in its exit result. A timeout exposes the count and first 20 unverified source-file IDs in the activity error. Configure pipeline-failure and data-freshness alerts in your operational tooling.
 
+## Actual Monitor hub screenshots
+
+Captured from the live validation workspace on 1 December 2026. These show Fabric's run-level status, not a simulated dashboard or per-file status table.
+
+**Successful configurable-batch run:** both the pipeline and its notebook completed successfully. The notebook verified 100 files and one million rows before completing.
+
+![Fabric Monitor hub showing the successful pipeline and notebook](../assets/monitor-hub-success.jpg)
+
+**10,000-file recovery test:** the submission notebook deliberately failed after recording every request. The recovery notebook then verified the data with zero resubmissions, and the recovery-validation pipeline succeeded. The red failure below is the intentional fault injection, not a failed data-validation result.
+
+![Fabric Monitor hub showing the intentional failure followed by successful recovery](../assets/monitor-hub-recovery.jpg)
+
 ## View individual files without browsing Storage
 
 Run the **status pipeline** created by `tools/deploy.py`, then open its notebook run output. [`notebooks/ingestion_status.ipynb`](../notebooks/ingestion_status.ipynb) renders:

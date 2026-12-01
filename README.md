@@ -45,6 +45,10 @@ The schedule controls **when to check**; these parameters control **whether and 
 - **Succeeded + `ALREADY_VERIFIED`:** rerun skipped previously verified files.
 - **Failed:** inspect the activity error; the [status notebook](notebooks/ingestion_status.ipynb) shows pending and unverified files without browsing Storage.
 
+![Actual Fabric Monitor hub showing the validated pipeline and notebook as Succeeded](assets/monitor-hub-success.jpg)
+
+Actual live-test capture. See the [monitoring guide](docs/operations.md#actual-monitor-hub-screenshots) for the intentional-failure and recovery example.
+
 An SDK queue acknowledgement is **not ingestion success**. Durable checkpoints support recovery; ambiguous partial submissions require reconciliation instead of blind retries. See [monitoring and recovery](docs/operations.md).
 
 ## Validation
