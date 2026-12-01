@@ -49,6 +49,6 @@ Alternatively, import the notebooks in Fabric, attach the environment, and creat
 
 ## 5. Validate and schedule
 
-Upload a small real manifest, run the ingestion pipeline, verify its outcome in Monitor hub, and rerun to confirm it skips verified files. Run the status pipeline to view readable checkpoint summaries inside Fabric. Then set the ingestion schedule and configure failure/freshness notifications in your operations tooling.
+Upload a small real manifest, run the ingestion pipeline, verify its outcome in Monitor hub, and rerun to confirm it skips verified files. Each ingestion notebook renders a file-status view. Run the status pipeline to refresh per-file outcomes, row verification and available backend error codes inside Fabric. Then set the ingestion schedule and configure failure/freshness notifications in your operations tooling.
 
 No notifications or recipients are configured by this repository. Agree on retention, recovery ownership, SAS lifetime and realistic workload acceptance before production use. Notebook interactive execution under a personal identity is not the validated runtime path; the code checks the Storage token's workspace-identity object ID.

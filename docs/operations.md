@@ -1,41 +1,54 @@
-# Monitoring and recovery
+# File status and recovery
 
-## Start in Fabric Monitor hub
+## See the outcome of each file in Fabric
 
-Open **Monitor hub → the pipeline run → the Notebook activity**. The run stays active while the notebook verifies Eventhouse data. A queue acknowledgement alone cannot make it report ingestion success.
+Open **Monitor hub → notebook run → Item snapshots**. The ingestion notebook renders its file-status view on success or failure. Scroll to the **File ingestion status** output. When using the editable notebook viewer, **View → Layout → Outputs only** hides code; the snapshot viewer has fewer display controls. To refresh after a run, execute the separate **status pipeline** and open its output. The **File ingestion status** view shows summary counts and one row per file. Failures appear first; the full Fabric dataframe output contains all files in scope.
 
-| Activity outcome | Notebook result | Meaning |
+| Status | Evidence | Operator action |
 |---|---|---|
-| Succeeded | `VERIFIED` | Expected rows and exact uniqueness checks passed |
-| Succeeded | `WAITING_FOR_BATCH` | Threshold not reached; zero files submitted |
-| Succeeded | `ALREADY_VERIFIED` | Verified files skipped; zero files resubmitted |
-| Succeeded | `NO_READY_MANIFESTS` | Nothing ready in this prefix |
-| Failed | Error / timeout | Submission, authorization, validation or reconciliation needs attention |
+| Succeeded | Exact expected rows and event uniqueness were verified in Eventhouse | No retry |
+| Failed | A matching permanent backend failure was found in SDK reports or Eventhouse failure records | Correct the displayed error; reconcile before approving a retry |
+| Pending | Ingestion is not yet verified; queue acceptance alone is insufficient | Refresh and wait within the verification window |
+| Needs attention | Verification timed out, or duplicate/excess rows were found | Investigate; do not blindly resubmit |
 
-The notebook prints a compact outcome and returns file/row counts and timings in its exit result. A timeout exposes the count and first 20 unverified source-file IDs in the activity error. Configure pipeline-failure and data-freshness alerts in your operational tooling.
+The table includes **file name, blob path, destination table, expected/observed rows, error code, next action, source-file ID, operation ID, and evidence**. Verified checkpoints retain their original verification timestamp; they are historical proof, not a claim that rows remain after retention expires. For unverified files, the view queries current Eventhouse rows and exact uniqueness.
 
-## Actual Monitor hub screenshots
+The status notebook is a point-in-time operational view. Rerun its pipeline to refresh. A successful status activity means the view was retrieved; inspect its per-file statuses to determine ingestion outcomes.
 
-Captured from the live validation workspace on 1 December 2026. These show Fabric's run-level status, not a simulated dashboard or per-file status table.
+### Actual Fabric view
 
-**Successful configurable-batch run:** both the pipeline and its notebook completed successfully. The notebook verified 100 files and one million rows before completing.
+Captured from the live notebook snapshot on 1 December 2026. The view contains 100 previously verified files and one controlled mapping failure. Storage remained on selected networks throughout this monitoring test; it does not demonstrate successful new original-URL ingestion through that firewall.
 
-![Fabric Monitor hub showing the successful pipeline and notebook](../assets/monitor-hub-success.jpg)
+![File outcomes with actual and expected rows](../assets/file-ingestion-status.jpg)
 
-**10,000-file recovery test:** the submission notebook deliberately failed after recording every request. The recovery notebook then verified the data with zero resubmissions, and the recovery-validation pipeline succeeded. The red failure below is the intentional fault injection, not a failed data-validation result.
+Use **Filter by keyword**, enter a filename, source ID or `Failed`, then press **Enter**. The live test returned exactly one matching failed file. Clear the filter to restore the full list. Snapshot visualizers are detached from Spark, so server-dependent options require rerunning the notebook; keyword filtering worked on the captured snapshot.
 
-![Fabric Monitor hub showing the intentional failure followed by successful recovery](../assets/monitor-hub-recovery.jpg)
+![Finding the failed file in Fabric](../assets/file-ingestion-filter.jpg)
 
-## View individual files without browsing Storage
+### Scope and diagnostic coverage
 
-Run the **status pipeline** created by `tools/deploy.py`, then open its notebook run output. [`notebooks/ingestion_status.ipynb`](../notebooks/ingestion_status.ipynb) renders:
+- The configured `ready_prefix` (or explicit `manifest_paths`) limits the view to the intended files. Up to 50 checkpoint manifests are read by default; `read_status(CONFIG, max_manifests=100)` raises this bound. Truncation is reported.
+- Fabric's canonical database ID is resolved with `current_database()` because diagnostics may use that ID rather than the display name. SDK errors are matched by database, destination table and source-file ID. The fallback queries `.show ingestion failures` and matches the exact original blob URL, destination table and submission time. SAS query strings are removed **inside Kusto** before returning results; raw details are excluded. The immutable-source contract is required for this correlation.
+- The SDK failure helper **peeks at a bounded sample of 32 reports**. It does not consume or durably archive them. It is a bounded diagnostic aid, **not a complete production failure collector**. If a report is absent or expired, the file remains Pending/Needs attention until data verification or investigation resolves it. Never interpret an empty failure queue as success.
+- The fallback is limited to 1,000 command-stage failure records and the service's 14-day retention. Some ingestion stages are absent from this command. Truncation/permission warnings appear in the view.
+- Files without a checkpoint (for example, a manifest rejected before submission) are outside this view; inspect the ingestion activity error for discovery/preflight failures.
+- The notebook reads small manifests/checkpoints under `_ingestion/` in the **existing source container**. No additional control container or Parquet staging is required.
 
-- A manifest summary with state, submitted files, verified rows and last update.
-- A table of files requiring attention: source-file ID, destination table, expected/observed rows and queue acknowledgement.
+For a complete historical error feed, deploy a durable SDK status collector that acknowledges messages only after persistence, or assess Fabric's native workspace-monitoring ingestion logs. The latter are documented under **workspace monitoring (preview)** and are not a dependency of this reference. This notebook alone must not be described as an exhaustive production ingestion audit service.
 
-Use the ingestion pipeline for ingestion pass/fail. The read-only status pipeline succeeds when it retrieves its view, even if that view contains files requiring attention. It runs using the same workspace-identity connection. The default view reads up to 50 checkpoint manifests and reports truncation. It is a bounded operational view, not an unlimited historical audit dashboard. Change the displayed filter to include verified files when needed. This is a reference notebook view; Fabric does not automatically create a native SDK per-file monitoring page.
+## Run health in Monitor hub
 
-The storage records are an implementation detail. By default they live in `_ingestion/` in the **existing container**; no additional control container is required. They provide restart state and a run lease, not payload staging.
+**Monitor hub → pipeline run → Notebook activity** shows run health. It cannot by itself show the outcome of each SDK-submitted file. The ingestion notebook remains active until its row/uniqueness verification completes; a queue acknowledgement cannot make it report success.
+
+| Notebook result | Meaning |
+|---|---|
+| `VERIFIED` | All expected rows and uniqueness checks passed |
+| `WAITING_FOR_BATCH` | Threshold not reached; zero submissions |
+| `ALREADY_VERIFIED` | Previously verified files skipped |
+| `NO_READY_MANIFESTS` | No pending work in scope |
+| Error / timeout | Validation, submission or reconciliation needs attention |
+
+[Successful run screenshot](../assets/monitor-hub-success.jpg) · [Controlled recovery screenshot](../assets/monitor-hub-recovery.jpg)
 
 ## Recovery rules
 
@@ -52,3 +65,5 @@ Check mapping/parsing errors, source availability, SAS expiry and backlog. [`con
 Retain originals/manifests through verification and the agreed replay period; retain checkpoints through the permitted replay horizon. Never reuse a source-file ID for changed content. File replacement is not an Eventhouse row upsert.
 
 [Microsoft ingestion-status semantics](https://learn.microsoft.com/en-us/kusto/api/netfx/kusto-ingest-client-status?view=microsoft-fabric) · [Failure-command coverage](https://learn.microsoft.com/en-us/kusto/management/ingestion-failures?view=microsoft-fabric)
+
+[Native ingestion-results log schema](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/monitor-logs-ingestion-results) · [Workspace monitoring availability](https://learn.microsoft.com/en-us/fabric/fundamentals/workspace-monitoring-overview)

@@ -35,3 +35,11 @@ The measured scale/recovery run preceded the configurable-policy and status-view
 This is a **10,000-file burst**, not 10,000 files/second or a sustained capacity limit. CU saturation, concurrent production load, realistic schema variety, alert delivery, narrower RBAC scopes, and AWS/Interconnect throughput were not validated. The inherited test batching policy was 20 seconds / 500 items / 300 MB; per-file ingestion tags affect batching and this is not a universal production recommendation.
 
 The interruption test covers failure after all submissions. Ambiguous partial submission intentionally requires reconciliation; the reference does not claim exactly-once processing across every failure or unlimited historical replay protection.
+
+## Per-file monitoring validation
+
+The live view displayed **100 previously verified files and one confirmed failure** using workspace identity, with selected networks unchanged. An intentionally missing mapping produced `BadRequest_MappingReferenceWasNotFound`; the failed file showed 0 of 10,000 expected rows and a corrective action. The final refresh submitted zero files.
+
+The first checks exposed two monitoring gaps: an empty SDK failure peek despite a backend error, and Fabric diagnostics using the internal database ID rather than its display name. The status reader now supplements queue diagnostics with a sanitized command-stage failure lookup and resolves `current_database()` before correlation. The final pipeline passed; the database-ID regression is included in 18 local tests. Native keyword filtering in the saved Fabric snapshot found exactly one failed file.
+
+These checks validate the file view, not complete failure-log coverage or a new 10,000-file ingestion benchmark. See [sanitized results](../validation/file-status-results.json) and [diagnostic limits](operations.md#scope-and-diagnostic-coverage).

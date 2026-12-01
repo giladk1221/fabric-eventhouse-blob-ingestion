@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-01",
+  "file_count": 101,
+  "succeeded_files_from_previous_verified_run": 100,
+  "confirmed_failed_files": 1,
+  "controlled_error_code": "BadRequest_MappingReferenceWasNotFound",
+  "failed_file_observed_rows": 0,
+  "failed_file_expected_rows": 10000,
+  "final_refresh_sdk_submissions": 0,
+  "storage_default_action_throughout": "Deny",
+  "authentication": "Fabric workspace identity",
+  "payload_staging": false,
+  "regression_tests_passed": 18,
+  "canonical_fabric_database_id_resolved": true,
+  "status_reader_sha256": "2170b202b75a681bea2d159d57b46c3f5816f47596d5e9842a3d748f1207936a",
+  "limits": [
+    "100 successes are retained verification evidence from the earlier ingestion run, not new ingestion through selected networks.",
+    "SDK failure peek returned no report; the controlled error was correlated using Eventhouse command-stage failure records.",
+    "Failure diagnostics are bounded and not a complete historical audit collector."
+  ]
+}

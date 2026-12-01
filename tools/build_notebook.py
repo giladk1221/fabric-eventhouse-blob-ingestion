@@ -23,10 +23,33 @@ def config_source():
 }
 '''
 
+def status_source():
+    return (ROOT/'src/blob_ingestion/status.py').read_text().replace('from .runtime import FabricToken\n','')
+
+def display_source():
+    return """view = read_status(CONFIG)
+displayHTML(render_status_html(view))
+if view['files']:
+    rows = [{k: '' if v is None else str(v) for k,v in f.items()} for f in view['files']]
+    display(spark.createDataFrame(rows).select(*view['files'][0].keys()))
+"""
+
+def ingestion_trailer():
+    # Render file outcomes even when ingestion raises; never mask its original failure.
+    return """try:
+    result = run_monitored(CONFIG)
+finally:
+    try:
+""" + ''.join('        '+line+'\n' for line in display_source().splitlines()) + """    except Exception as status_error:
+        print(json.dumps({'file_status_view':'UNAVAILABLE','error_type':type(status_error).__name__,
+            'next_step':'Run the status pipeline; inspect its access and query permissions'}))
+notebookutils.notebook.exit(json.dumps(result))
+"""
+
 def notebook(parameters=None, trailer=None):
     values=parameters or PARAMETERS
     cells=[{'cell_type':'markdown','metadata':{},'source':['# Original-blob ingestion\nRun via a Fabric Notebook activity configured with workspace identity. Attach the published environment from requirements-fabric.txt. Pipeline parameters override the tagged parameter cell. See docs/deployment.md.']}]
-    for text,metadata in [('\n'.join(k+' = '+repr(v) for k,v in values.items())+'\n',{'tags':['parameters']}),(runtime_source(),{}),(config_source()+(trailer or 'result = run_monitored(CONFIG)\nnotebookutils.notebook.exit(json.dumps(result))\n'),{})]:
+    for text,metadata in [('\n'.join(k+' = '+repr(v) for k,v in values.items())+'\n',{'tags':['parameters']}),(runtime_source()+'\n'+status_source(),{}),(config_source()+(trailer if trailer is not None else ingestion_trailer()),{})]:
         compile(text,'notebook','exec')
         cells.append({'cell_type':'code','metadata':metadata,'source':text.splitlines(True),'outputs':[],'execution_count':None})
     return {'nbformat':4,'nbformat_minor':5,'metadata':{'kernelspec':{'name':'synapse_pyspark','display_name':'Synapse PySpark'},'language_info':{'name':'python'}},'cells':cells}
@@ -38,8 +61,17 @@ def pipeline(notebook_id='<notebook-id>', workspace_id='<workspace-id>', connect
 
 def status_notebook(parameters=None):
     result=notebook(parameters)
-    helper=(ROOT/'src/blob_ingestion/status.py').read_text().replace('from .runtime import FabricToken\n','')
-    code=config_source()+helper+"\nview = read_status(CONFIG)\nimport pandas as pd\nprint('MANIFEST STATUS')\ndisplay(pd.DataFrame(view['manifests']))\nprint('FILES REQUIRING ATTENTION')\ndisplay(pd.DataFrame([f for f in view['files'] if f['Status'] != 'VERIFIED']))\nprint('Set the filter to include VERIFIED when a complete file list is needed.')\nnotebookutils.notebook.exit(json.dumps({'manifests':len(view['manifests']),'files':len(view['files']),'unverified':sum(f['Status']!='VERIFIED' for f in view['files']),'truncated':view['truncated']}))\n"
+    helper=''  # Included in the shared notebook definitions cell.
+    code=config_source()+helper+"""
+view = read_status(CONFIG)
+displayHTML(render_status_html(view))
+if view['files']:
+    # A Fabric dataframe output supports native search/filter/export. All files are included.
+    rows = [{k: '' if v is None else str(v) for k,v in f.items()} for f in view['files']]
+    display(spark.createDataFrame(rows).select(*view['files'][0].keys()))
+notebookutils.notebook.exit(json.dumps({'files':len(view['files']),'counts':view['counts'],'truncated':view['truncated'],'warnings':view['warnings']}))
+"""
+    result['cells'][0]['source']=['# File ingestion status\nRun through its workspace-identity pipeline. See every file, row verification and available failure diagnostics. This is a point-in-time view; rerun to refresh.']
     result['cells'][-1]['source']=code.splitlines(True)
     return result
 

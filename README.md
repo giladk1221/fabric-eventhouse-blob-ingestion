@@ -38,18 +38,20 @@ Edit pipeline parameters or override them for a run. Example defaults:
 
 The schedule controls **when to check**; these parameters control **whether and how much to submit**. They are separate from Eventhouse's server-side ingestion batching policy. See [configuration](docs/configuration.md).
 
-## See success and failure in Fabric
+## See the outcome of each file
 
-- **Succeeded + `VERIFIED`:** expected rows and uniqueness checks passed.
-- **Succeeded + `WAITING_FOR_BATCH`:** policy intentionally deferred submission.
-- **Succeeded + `ALREADY_VERIFIED`:** rerun skipped previously verified files.
-- **Failed:** inspect the activity error; the [status notebook](notebooks/ingestion_status.ipynb) shows pending and unverified files without browsing Storage.
+Open the **ingestion notebook run output** in Fabric. Each run attempts to render the file-status view, including when ingestion fails. Run the separate **status pipeline** to refresh it later. The view shows every file in scope with its name, destination table, actual/expected rows, error code and next action. Failures appear first; the native dataframe table includes the full list.
 
-![Actual Fabric Monitor hub showing the validated pipeline and notebook as Succeeded](assets/monitor-hub-success.jpg)
+- **Succeeded:** exact rows and uniqueness verified.
+- **Failed:** a matching permanent backend failure report is available.
+- **Pending:** not yet verified; queue acceptance alone is insufficient.
+- **Needs attention:** verification timed out or data checks failed.
 
-Actual live-test capture. See the [monitoring guide](docs/operations.md#actual-monitor-hub-screenshots) for the intentional-failure and recovery example.
+![Actual Fabric per-file ingestion status](assets/file-ingestion-status.jpg)
 
-An SDK queue acknowledgement is **not ingestion success**. Durable checkpoints support recovery; ambiguous partial submissions require reconciliation instead of blind retries. See [monitoring and recovery](docs/operations.md).
+Live validation: 100 files retain their earlier verified success; one intentionally invalid mapping is shown as a confirmed failure. No files were resubmitted during the final refresh.
+
+This is a point-in-time view with bounded failure diagnostics, not an exhaustive historical error collector. Monitor hub remains the place for **run health**. See [file monitoring and recovery](docs/operations.md) for evidence, scope and diagnostic limits.
 
 ## Validation
 
