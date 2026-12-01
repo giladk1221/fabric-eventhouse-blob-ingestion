@@ -2,6 +2,8 @@
 
 Ingest original Parquet files from Azure Storage into Eventhouse using a **Fabric pipeline, a workspace-identity Python notebook, and queued ingestion**. Configure batches by file count, size, or maximum wait. Monitor the outcome inside Fabric.
 
+**Start here:** [Implementation review](docs/review.md) · [Deployment](docs/deployment.md) · [Validation evidence](docs/validation.md) · [Per-file monitoring](docs/operations.md)
+
 ![Architecture](assets/architecture.png)
 
 **Network requirement:** the validated direct-URL flow requires the Storage public endpoint to allow **all networks**. Blob authorization is still required; anonymous access and shared-key authorization remain disabled. A private endpoint can coexist for AWS uploads. This reference does **not** make Eventhouse's download work through a selected-networks firewall.
@@ -73,7 +75,7 @@ Exact row/uniqueness checks passed. A separate 10,000-file run recovered after a
 | [`src/blob_ingestion/`](src/blob_ingestion/) | Runtime, batch selection, status reader |
 | [`docs/`](docs/) | Deployment, architecture, configuration, operations, validation |
 | [`tools/`](tools/) | Notebook builder, deployment helper, diagnostics |
-| [`tests/`](tests/) | Batch-policy behavior tests |
+| [`tests/`](tests/) | Batching, file-status semantics, and Fabric database-ID regression tests |
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
