@@ -1,0 +1,290 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Lookup_wm",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "AzureDataExplorerSource",
+            "query": {
+              "value": "CopyWatermark | where shard == '@{pipeline().parameters.storage_account}/@{pipeline().parameters.source_container}/@{pipeline().parameters.shard_prefix}/@{pipeline().parameters.database}/@{pipeline().parameters.table}' | summarize wm=max(wm) | where isnotnull(wm)",
+              "type": "Expression"
+            },
+            "queryTimeout": "00:05:00"
+          },
+          "datasetSettings": {
+            "annotations": [],
+            "type": "AzureDataExplorerTable",
+            "typeProperties": {
+              "table": "CopyWatermark",
+              "database": {
+                "value": "@pipeline().parameters.database",
+                "type": "Expression"
+              }
+            },
+            "schema": [],
+            "externalReferences": {
+              "connection": "<eventhouse-connection-id>"
+            }
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "Set_hi",
+        "type": "SetVariable",
+        "dependsOn": [
+          {
+            "activity": "Lookup_wm",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "variableName": "hi",
+          "value": {
+            "value": "@addMinutes(pipeline().TriggerTime, mul(-1, pipeline().parameters.settle_minutes))",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "Copy_window",
+        "type": "Copy",
+        "dependsOn": [
+          {
+            "activity": "Set_hi",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "ParquetSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": true,
+              "wildcardFileName": "*.parquet",
+              "modifiedDatetimeStart": {
+                "value": "@activity('Lookup_wm').output.firstRow.wm",
+                "type": "Expression"
+              },
+              "modifiedDatetimeEnd": {
+                "value": "@variables('hi')",
+                "type": "Expression"
+              },
+              "wildcardFolderPath": {
+                "value": "@pipeline().parameters.shard_prefix",
+                "type": "Expression"
+              }
+            },
+            "formatSettings": {
+              "type": "ParquetReadSettings"
+            },
+            "datasetSettings": {
+              "annotations": [],
+              "type": "Parquet",
+              "typeProperties": {
+                "location": {
+                  "type": "AzureBlobFSLocation",
+                  "fileSystem": {
+                    "value": "@pipeline().parameters.source_container",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "<storage-connection-id>"
+              }
+            }
+          },
+          "sink": {
+            "type": "AzureDataExplorerSink",
+            "datasetSettings": {
+              "annotations": [],
+              "type": "AzureDataExplorerTable",
+              "typeProperties": {
+                "table": {
+                  "value": "@pipeline().parameters.table",
+                  "type": "Expression"
+                },
+                "database": {
+                  "value": "@pipeline().parameters.database",
+                  "type": "Expression"
+                }
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "<eventhouse-connection-id>"
+              }
+            }
+          },
+          "enableStaging": false,
+          "translator": {
+            "value": "@pipeline().parameters.mapping",
+            "type": "Expression"
+          },
+          "dataIntegrationUnits": {
+            "value": "@pipeline().parameters.dataIntegrationUnits",
+            "type": "Expression"
+          },
+          "parallelCopies": {
+            "value": "@pipeline().parameters.parallelCopies",
+            "type": "Expression"
+          }
+        },
+        "userProperties": [
+          {
+            "name": "Storage account",
+            "value": "@{pipeline().parameters.storage_account}"
+          },
+          {
+            "name": "Shard prefix",
+            "value": "@{pipeline().parameters.shard_prefix}"
+          }
+        ]
+      },
+      {
+        "name": "Commit_wm",
+        "type": "KustoQueryLanguage",
+        "dependsOn": [
+          {
+            "activity": "Copy_window",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "externalReferences": {
+          "connection": "<eventhouse-connection-id>"
+        },
+        "typeProperties": {
+          "database": {
+            "value": "@pipeline().parameters.database",
+            "type": "Expression"
+          },
+          "command": {
+            "value": ".set-or-append CopyWatermark <| print shard='@{pipeline().parameters.storage_account}/@{pipeline().parameters.source_container}/@{pipeline().parameters.shard_prefix}/@{pipeline().parameters.database}/@{pipeline().parameters.table}', wm=datetime(@{variables('hi')})",
+            "type": "Expression"
+          },
+          "commandTimeout": "00:05:00"
+        }
+      }
+    ],
+    "variables": {
+      "hi": {
+        "type": "String"
+      }
+    },
+    "concurrency": 1,
+    "annotations": [
+      "Copy activity alternative; bind workspace-identity connections before use",
+      "One pipeline per disjoint shard; concurrency 1; watermark only after Copy success"
+    ],
+    "parameters": {
+      "storage_account": {
+        "type": "String",
+        "defaultValue": "<storage-account>"
+      },
+      "source_container": {
+        "type": "String",
+        "defaultValue": "landing"
+      },
+      "shard_prefix": {
+        "type": "String",
+        "defaultValue": "data/calls/s0"
+      },
+      "database": {
+        "type": "String",
+        "defaultValue": "<kql-database>"
+      },
+      "table": {
+        "type": "String",
+        "defaultValue": "Calls"
+      },
+      "dataIntegrationUnits": {
+        "type": "Int",
+        "defaultValue": 32
+      },
+      "parallelCopies": {
+        "type": "Int",
+        "defaultValue": 32
+      },
+      "settle_minutes": {
+        "type": "Int",
+        "defaultValue": 5
+      },
+      "mapping": {
+        "type": "Object",
+        "defaultValue": {
+          "type": "TabularTranslator",
+          "mappings": [
+            {
+              "source": {
+                "name": "EventId"
+              },
+              "sink": {
+                "name": "EventId"
+              }
+            },
+            {
+              "source": {
+                "name": "SourceFileId"
+              },
+              "sink": {
+                "name": "SourceFileId"
+              }
+            },
+            {
+              "source": {
+                "name": "EventTime"
+              },
+              "sink": {
+                "name": "EventTime"
+              }
+            },
+            {
+              "source": {
+                "name": "Value"
+              },
+              "sink": {
+                "name": "Value"
+              }
+            }
+          ],
+          "typeConversion": true,
+          "typeConversionSettings": {
+            "allowDataTruncation": false,
+            "treatBooleanAsNumber": false
+          }
+        }
+      }
+    }
+  }
+}

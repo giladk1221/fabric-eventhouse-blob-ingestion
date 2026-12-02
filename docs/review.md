@@ -7,6 +7,7 @@ This repository is a tested reference implementation for **Fabric pipeline → P
 | Review area | Start here | What to check |
 |---|---|---|
 | Data flow and identities | [Architecture](architecture.md) | Original blobs remain in place; Eventhouse reads them with file-scoped SAS derived from workspace identity |
+| Private-storage alternative | [Copy activity](copy-activity-alternative.md) | Trusted workspace access, Data Movement payload path, success-only watermark and bounded POC results |
 | Environment setup | [Deployment](deployment.md) | Fabric environment, workspace-identity connection, Storage grants, schemas and mappings |
 | Batch controls | [Configuration](configuration.md) | Pipeline schedule, count/size thresholds, maximum wait, run caps and concurrency |
 | File outcomes and recovery | [Operations](operations.md) | Actual Fabric screenshots, verified rows, confirmed errors, pending outcomes and retry rules |
